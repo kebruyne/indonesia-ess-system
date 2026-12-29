@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>印尼储能市场分布与 AI 业务运营系统 (2026 基准)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
+    .tab-btn.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .leaflet-container { font-family: inherit; z-index: 10; }
+    .toast { position: fixed; bottom: 24px; right: 24px; z-index: 9999; opacity: 0; pointer-events: none; transform: translateY(16px); transition: all 0.25s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-950 text-sm shrink-0">ID</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">印尼储能市场分布与 AI 业务运营系统</h1>
+          <p class="text-xs text-slate-400">2026 政策基准 · RUPTL 10.3 GW · MEMR 2/2024 零净计量 · 真实抓取 33 家大雅加达渠道商</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">实时数据已接入 (33 家 EPC)</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- AI Safety Boundary Strip -->
+  <div class="bg-amber-50 border-b border-amber-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 text-xs text-amber-900 flex flex-wrap items-center gap-2">
+      <span class="font-semibold px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-950">AI 安全边界</span>
+      <span>本系统仅负责数据清洗、经济性初算、线索分级、双语话术生成及只读 EMS 预警；绝不替代印尼本地 TKDN/LS 合规审批、PLN 并网控制、消防法务审核及现场工程。</span>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <nav class="bg-white border-b border-slate-200 sticky top-[62px] sm:top-[60px] z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto">
+      <button type="button" data-tab="map" class="tab-btn active px-3.5 py-1.5 rounded-lg text-sm font-medium border border-slate-200 whitespace-nowrap transition">1. 市场分布地图</button>
+      <button type="button" data-tab="calc" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">2. 光储 IRR 测算器</button>
+      <button type="button" data-tab="crm" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">3. 获客与销售工作台</button>
+      <button type="button" data-tab="ops" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">4. 交付合规与只读运维</button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- TAB 1: MARKET MAP & DISTRIBUTION -->
+    <section id="tab-map" class="tab-panel space-y-5">
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">RUPTL 2025–2034 规划储能</div>
+          <div class="text-2xl font-bold text-slate-900 mt-1">10.3 GW</div>
+          <div class="text-xs text-emerald-600 mt-1">独立电池 BESS 约 4.3–6 GW</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">2026 屋顶光伏全国配额</div>
+          <div class="text-2xl font-bold text-slate-900 mt-1">1,065 MW</div>
+          <div class="text-xs text-blue-600 mt-1">爪哇-巴厘 910 MW · 1月/7月申报</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">PLN De-dieselisasi 替柴</div>
+          <div class="text-2xl font-bold text-slate-900 mt-1">746 站点</div>
+          <div class="text-xs text-amber-600 mt-1">Dexlite 非补贴柴油 Rp 23,700/L</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">已入库真实印尼渠道商</div>
+          <div class="text-2xl font-bold text-slate-900 mt-1">33 家</div>
+          <div class="text-xs text-slate-600 mt-1">A级 12 · B级 14 · C级 7 · WA 22</div>
+        </div>
+      </div>
+
+      <!-- Map + Legend -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">印尼储能市场分布与 33 家真实渠道商地理打点</h2>
+            <p class="text-xs text-slate-500">点击地图标记查看真实公司详情、物流系数、WhatsApp 直连与切入建议</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-view-jakarta" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">聚焦大雅加达 33 家 EPC</button>
+            <button type="button" id="btn-view-indonesia" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">印尼全境 4 大区域配额</button>
+            <select id="map-tier-filter" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-700">
+              <option value="ALL">全部级别 (33)</option>
+              <option value="A级-重点跟进">仅看 A 级重点 (12)</option>
+              <option value="B级-潜力培养">仅看 B 级潜力 (14)</option>
+              <option value="C级-观察备用">仅看 C 级观察 (7)</option>
+            </select>
+          </div>
+        </div>
+        <div id="indonesia-map" style="height: 440px; width: 100%;"></div>
+        <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>A级-重点跟进 (12)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span>B级-潜力培养 (14)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-slate-500 inline-block"></span>C级-观察备用 (7)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>4 大岛屿宏观配额与物流系数中心</span>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">渠道商 AI 初筛分级分布</h3>
+          <div class="relative h-64">
+            <canvas id="chart-tier"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">渠道商业务类型结构</h3>
+          <div class="relative h-64">
+            <canvas id="chart-type"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 2026 IRR CALCULATOR -->
+    <section id="tab-calc" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">2026 印尼光储经济性实时测算器</h2>
+            <p class="text-xs text-slate-500">严格遵循 MEMR 2/2024 零净计量规则与分岛屿物流系数（绝不统一按雅加达报价）</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="mode-ci" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white transition">爪哇工商储 (自发自用)</button>
+            <button type="button" id="mode-dd" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">外岛光储替柴 (De-dieselisasi)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left Controls -->
+          <div class="lg:col-span-5 space-y-4 bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <div>
+              <label for="calc-region" class="block text-xs font-semibold text-slate-700 mb-1">区域与岛屿物流系数</label>
+              <select id="calc-region" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white">
+                <option value="1.00">爪哇核心区 (雅加达) — 1.00x</option>
+                <option value="1.08">爪哇外围/巴厘 — 1.08x</option>
+                <option value="1.15">苏门答腊 (Sumatra) — 1.15x</option>
+                <option value="1.24">加里曼丹 (Kalimantan) — 1.24x</option>
+                <option value="1.43">马鲁古 / 巴布亚 (Maluku/Papua) — 1.43x</option>
+              </select>
+            </div>
+
+            <!-- C&I Specific Controls -->
+            <div id="ci-inputs" class="space-y-4">
+              <div>
+                <label for="ci-tariff" class="block text-xs font-semibold text-slate-700 mb-1">2026 PLN 参照电价档位</label>
+                <select id="ci-tariff" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white">
+                  <option value="1699.53">R-2 / R-3 住宅 — Rp 1,699.53 / kWh</option>
+                  <option value="1444.70">B-2 商业/办公 — Rp 1,444.70 / kWh</option>
+                  <option value="1114.74" selected>I-3 中型工业 (默认) — Rp 1,114.74 / kWh</option>
+                  <option value="996.74">I-4 大型高耗能工业 — Rp 996.74 / kWh</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                  <label for="ci-kwh">储能装机容量 (kWh)</label>
+                  <span id="ci-kwh-val" class="text-emerald-700 font-bold">1,000 kWh</span>
+                </div>
+                <input id="ci-kwh" type="range" min="100" max="5000" step="100" value="1000" class="w-full accent-emerald-600" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                  <label for="ci-unitcost">雅加达基准单价 (USD/kWh)</label>
+                  <span id="ci-unitcost-val" class="text-emerald-700 font-bold">$230 / kWh</span>
+                </div>
+                <input id="ci-unitcost" type="range" min="150" max="350" step="10" value="230" class="w-full accent-emerald-600" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                  <label for="ci-cycles">年有效循环次数 (次/年)</label>
+                  <span id="ci-cycles-val" class="text-emerald-700 font-bold">300 次</span>
+                </div>
+                <input id="ci-cycles" type="range" min="180" max="365" step="5" value="300" class="w-full accent-emerald-600" />
+              </div>
+            </div>
+
+            <!-- De-dieselisasi Specific Controls -->
+            <div id="dd-inputs" class="space-y-4 hidden">
+              <div>
+                <label for="dd-diesel-price" class="block text-xs font-semibold text-slate-700 mb-1">2026 非补贴工业柴油基准</label>
+                <select id="dd-diesel-price" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white">
+                  <option value="23700" selected>Dexlite 非补贴柴油 — Rp 23,700 / L</option>
+                  <option value="25200">Pertamina Dex 高标号 — Rp 25,200 / L</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                  <label for="dd-liters">站点日均柴油消耗 (L/天)</label>
+                  <span id="dd-liters-val" class="text-emerald-700 font-bold">1,500 L/天</span>
+                </div>
+                <input id="dd-liters" type="range" min="200" max="5000" step="100" value="1500" class="w-full accent-emerald-600" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                  <label for="dd-replace">光储目标替柴比例 (%)</label>
+                  <span id="dd-replace-val" class="text-emerald-700 font-bold">50%</span>
+                </div>
+                <input id="dd-replace" type="range" min="20" max="75" step="5" value="50" class="w-full accent-emerald-600" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                  <label for="dd-capex-usd">光储微网基准造价 (万 USD)</label>
+                  <span id="dd-capex-usd-val" class="text-emerald-700 font-bold">$65 万</span>
+                </div>
+                <input id="dd-capex-usd" type="range" min="15" max="200" step="5" value="65" class="w-full accent-emerald-600" />
+              </div>
+            </div>
+
+            <p class="text-[11px] text-slate-500 leading-relaxed pt-1 border-t border-slate-200">
+              汇率按 1 USD = Rp 16,000 估算；工商储按 DoD 90%、RTE 88%、年衰减 2.5%、年运维 1.5% 测算；替柴按年运维 2.0%、油价年涨 3% 测算。
+            </p>
+          </div>
+
+          <!-- Right Results & Cashflow Chart -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="rounded-xl bg-slate-900 text-white p-3.5">
+                <div class="text-[11px] text-slate-400">含物流总投资 CAPEX</div>
+                <div id="out-capex-usd" class="text-lg font-bold mt-1">--</div>
+                <div id="out-capex-idr" class="text-[11px] text-slate-300 mt-0.5">--</div>
+              </div>
+              <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5">
+                <div class="text-[11px] text-emerald-700 font-medium">首年节电/省油收益</div>
+                <div id="out-y1-rev" class="text-lg font-bold text-emerald-900 mt-1">--</div>
+                <div id="out-y1-sub" class="text-[11px] text-emerald-700 mt-0.5">--</div>
+              </div>
+              <div class="rounded-xl bg-blue-50 border border-blue-200 p-3.5">
+                <div class="text-[11px] text-blue-700 font-medium">静态回本周期</div>
+                <div id="out-payback" class="text-lg font-bold text-blue-900 mt-1">--</div>
+                <div class="text-[11px] text-blue-700 mt-0.5">含区域物流系数</div>
+              </div>
+              <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3.5">
+                <div class="text-[11px] text-indigo-700 font-medium">10 年内部收益率 IRR</div>
+                <div id="out-irr" class="text-lg font-bold text-indigo-900 mt-1">--</div>
+                <div id="out-cum10" class="text-[11px] text-indigo-700 mt-0.5">--</div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-4">
+              <h3 class="text-xs font-bold text-slate-800 mb-2">10 年累计净现金流趋势 (十亿印尼盾 / Billion IDR)</h3>
+              <div class="relative h-64">
+                <canvas id="chart-cashflow"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ACQUISITION & SALES CRM -->
+    <section id="tab-crm" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left Lead List -->
+        <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col">
+          <div class="p-4 border-b border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900">真实印尼渠道商线索库 (33 家)</h2>
+              <span id="crm-count" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">显示 33 家</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="crm-search" type="text" placeholder="搜索公司名/地址/编号..." class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <select id="crm-tier" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
+                <option value="ALL">全部级别</option>
+                <option value="A级-重点跟进">A级-重点跟进 (12)</option>
+                <option value="B级-潜力培养">B级-潜力培养 (14)</option>
+                <option value="C级-观察备用">C级-观察备用 (7)</option>
+              </select>
+              <select id="crm-type" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
+                <option value="ALL">全部业务类型</option>
+                <option value="光储EPC/承包商">光储EPC/承包商</option>
+                <option value="设备商/分销商">设备商/分销商</option>
+                <option value="光伏系统集成商">光伏系统集成商</option>
+                <option value="电气安装与SLO合规">电气安装与SLO合规</option>
+                <option value="建筑/综合工程商">建筑/综合工程商</option>
+              </select>
+            </div>
+          </div>
+          <div id="crm-list" class="divide-y divide-slate-100 max-h-[560px] overflow-y-auto"></div>
+        </div>
+
+        <!-- Right Bilingual WhatsApp Generator -->
+        <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4 h-fit sticky top-32">
+          <div class="border-b border-slate-100 pb-3">
+            <h2 class="text-sm font-bold text-slate-900">AI 双语 WhatsApp 破冰话术生成器</h2>
+            <p class="text-xs text-slate-500 mt-0.5">点击左侧任意印尼渠道商，自动匹配该公司的 2026 政策切入话术</p>
+          </div>
+          <div id="wa-selected-info" class="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
+            <div class="font-bold text-slate-900 text-sm" id="wa-company-name">请选择左侧渠道商</div>
+            <div class="text-slate-600" id="wa-company-meta">点击任意一家公司即可生成 Bahasa Indonesia + English 双语话术</div>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-700">Bahasa Indonesia 版（优先发本土 EPC）</span>
+              <button type="button" id="btn-copy-id" class="text-xs px-2.5 py-1 rounded bg-slate-900 text-white hover:bg-slate-800 transition">复制印尼语</button>
+            </div>
+            <textarea id="wa-text-id" rows="5" class="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white"></textarea>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-700">English 版（国际商务通用）</span>
+              <button type="button" id="btn-copy-en" class="text-xs px-2.5 py-1 rounded bg-slate-700 text-white hover:bg-slate-600 transition">复制英语</button>
+            </div>
+            <textarea id="wa-text-en" rows="5" class="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white"></textarea>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <a id="btn-open-wa" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">打开 WhatsApp 直连聊天</a>
+            <a id="btn-open-maps" href="https://maps.google.com" target="_blank" rel="noopener noreferrer" class="py-2 px-3 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium transition">查看地图位置</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DELIVERY COMPLIANCE & READ-ONLY EMS -->
+    <section id="tab-ops" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Compliance Checklist -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">交付合规与本地顾问人工复核清单</h2>
+              <p class="text-xs text-slate-500">基于 ESDM 191.K/2024 与 MEMR 2/2024 · 勾选追踪项目交付前必核项</p>
+            </div>
+            <span id="compliance-progress" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">0 / 6 完成</span>
+          </div>
+          <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+            <div id="compliance-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <div id="compliance-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Read-only EMS Monitor -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">只读 EMS 运维预警与工单看板（演示沙盘）</h2>
+              <p class="text-xs text-slate-500">只读监测，严禁远程操控 PLN 并网断路器或越权修改现场保护定值</p>
+            </div>
+            <select id="ems-filter" class="px-2.5 py-1 text-xs rounded-lg border border-slate-300 bg-white">
+              <option value="ALL">全部站点</option>
+              <option value="ALERT">仅看预警</option>
+              <option value="OK">运行正常</option>
+            </select>
+          </div>
+          <div id="ems-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg">已复制到剪贴板</div>
+
+<script>
+const EPC_DATA = [
+  {
+    "id": "ID-JV-001",
+    "name": "Jarwinn Solar Panel",
+    "type": "设备商/分销商",
+    "tier": "A级-重点跟进",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "唐格朗 (Tangerang, 大雅加达)",
+    "logistics": 1.03,
+    "rating": 4.7,
+    "reviews": 54,
+    "phone": "+62 81258885595",
+    "wa": "https://wa.me/6281258885595",
+    "website": "",
+    "address": "Aurora",
+    "lat": -6.254506,
+    "lng": 106.526738,
+    "reason": "正规PT法人光储EPC且官网/联系方式完整，适合直接对接工商业BESS配储",
+    "maps": "https://www.google.com/maps/place/Jarwinn+Solar+Panel/data=!4m7!3m6!1s0x2e698dac616c4a6b:0x7be3f4271b9ff7dc!8m2!3d-6.254506!4d106.526738!16s%2Fg%2F11fx7p310l!19sChIJa0psYayNaS4R3PefGyf043s?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-002",
+    "name": "PT Sarana Energi Investama",
+    "type": "光储EPC/承包商",
+    "tier": "A级-重点跟进",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 53,
+    "phone": "+62 8118887363",
+    "wa": "https://wa.me/628118887363",
+    "website": "https://seinvestama.com/",
+    "address": "Green Sedayu Bizpark Cakung GS 9A. 21 Jl. Cakung Cilincing Timur Raya KM, Jl. Cakung Cilincing Tim. No.Raya KM, RT.7/RW.6",
+    "lat": -6.168274,
+    "lng": 106.948558,
+    "reason": "正规PT法人光储EPC且官网/联系方式完整，适合直接对接工商业BESS配储",
+    "maps": "https://www.google.com/maps/place/PT+Sarana+Energi+Investama/data=!4m7!3m6!1s0x2e69f52e02d89517:0x2a3d946d5bd3a8af!8m2!3d-6.1682743!4d106.948558!16s%2Fg%2F11g0hrxfw9!19sChIJF5XYAi71aS4Rr6jTW22UPSo?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-003",
+    "name": "PT. Solar Surya Indotama",
+    "type": "光储EPC/承包商",
+    "tier": "A级-重点跟进",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 36,
+    "phone": "+62 21 5656013",
+    "wa": "",
+    "website": "https://www.solarsuryaindotama.co.id/",
+    "address": "Jl. Kedoya Pesing Pesing Kedoya No.50E, RT.14/RW.8",
+    "lat": -6.164913,
+    "lng": 106.764695,
+    "reason": "正规PT法人光储EPC且官网/联系方式完整，适合直接对接工商业BESS配储",
+    "maps": "https://www.google.com/maps/place/PT.+Solar+Surya+Indotama/data=!4m7!3m6!1s0x2e69f65241b699c7:0x3212c71fef94019b!8m2!3d-6.1649127!4d106.764695!16s%2Fg%2F11c6dr6v17!19sChIJx5m2QVL2aS4RmwGU7x_HEjI?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-004",
+    "name": "PT. Sinar Mutiara EPC",
+    "type": "光储EPC/承包商",
+    "tier": "A级-重点跟进",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 4.5,
+    "reviews": 35,
+    "phone": "+62 21 58909589",
+    "wa": "",
+    "website": "http://www.mutiaraepc.com/",
+    "address": "Jl. Srengseng Raya No.62, RT.3/RW.3",
+    "lat": -6.215033,
+    "lng": 106.760126,
+    "reason": "正规PT法人光储EPC且官网/联系方式完整，适合直接对接工商业BESS配储",
+    "maps": "https://www.google.com/maps/place/PT.+Sinar+Mutiara+EPC/data=!4m7!3m6!1s0x2e69f72de900da3d:0xd82cf978b3bd7d60!8m2!3d-6.2150335!4d106.7601264!16s%2Fg%2F1pzy1nhq7!19sChIJPdoA6S33aS4RYH29s3j5LNg?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-005",
+    "name": "SLO Instalasi Listrik",
+    "type": "电气安装与SLO合规",
+    "tier": "A级-重点跟进",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 25,
+    "phone": "+62 85810006773",
+    "wa": "https://wa.me/6285810006773",
+    "website": "https://sloinstalasilistrik.com/",
+    "address": "Jl. Hayam Wuruk No.2 - 5, RT.1/RW.6",
+    "lat": -6.143311,
+    "lng": 106.815534,
+    "reason": "具备电气安装/SLO合规资质，可切入MEMR 2/2024新规下并网与储能改造",
+    "maps": "https://www.google.com/maps/place/SLO+Instalasi+Listrik/data=!4m7!3m6!1s0x91116b59ec02ff3:0x72a14cb46f124ef9!8m2!3d-6.1433114!4d106.8155342!16s%2Fg%2F11trtpvqx3!19sChIJ8y_AnrUWEQkR-U4Sb7RMoXI?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-006",
+    "name": "Volt Solar EPC | Instalasi Panel Surya PLTS Jakarta",
+    "type": "光储EPC/承包商",
+    "tier": "A级-重点跟进",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 4.5,
+    "reviews": 16,
+    "phone": "+62 8116157877",
+    "wa": "https://wa.me/628116157877",
+    "website": "https://voltsolar.co.id/",
+    "address": "Komplek Pergudangan Duta Indah, Jl. Daan Mogot KM. 11 No C/2, RT.7/RW.1",
+    "lat": -6.15987,
+    "lng": 106.73436,
+    "reason": "印尼本土知名光储EPC/龙头，主攻爪哇910MW配额区，优先推工商储自发自用方案",
+    "maps": "https://www.google.com/maps/place/Volt+Solar+EPC+%7C+Instalasi+Panel+Surya+PLTS+Jakarta/data=!4m7!3m6!1s0x2e69f71563dd3907:0x606005d979afd010!8m2!3d-6.1598698!4d106.73436!16s%2Fg%2F11vr4jr9zd!19sChIJBzndYxX3aS4RENCvedkFYGA?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-007",
+    "name": "SolarKita HQ",
+    "type": "光储EPC/承包商",
+    "tier": "A级-重点跟进",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 4.9,
+    "reviews": 15,
+    "phone": "+62 21 27826926",
+    "wa": "",
+    "website": "",
+    "address": "Blok A/20",
+    "lat": -6.274318,
+    "lng": 106.773592,
+    "reason": "印尼本土知名光储EPC/龙头，主攻爪哇910MW配额区，优先推工商储自发自用方案",
+    "maps": "https://www.google.com/maps/place/SolarKita+HQ/data=!4m7!3m6!1s0x2e69f1515e763853:0x6fede74ad9497edf!8m2!3d-6.274318!4d106.773592!16s%2Fg%2F11h88fq2d6!19sChIJUzh2XlHxaS4R335J2Urn7W8?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-008",
+    "name": "PT. Futura Energi Indonesia",
+    "type": "光储EPC/承包商",
+    "tier": "A级-重点跟进",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 4.6,
+    "reviews": 9,
+    "phone": "+62 81310297711",
+    "wa": "https://wa.me/6281310297711",
+    "website": "https://futuraenergiindonesia.com/",
+    "address": "Jl. Daan Mogot 2 No.100a 6, RT.6/RW.4",
+    "lat": -6.165639,
+    "lng": 106.779158,
+    "reason": "正规PT法人光储EPC且官网/联系方式完整，适合直接对接工商业BESS配储",
+    "maps": "https://www.google.com/maps/place/PT.+Futura+Energi+Indonesia/data=!4m7!3m6!1s0x2e69e5bcd32e8d85:0x7c2b7a9742a42029!8m2!3d-6.1656387!4d106.7791585!16s%2Fg%2F11lnlmlgdd!19sChIJhY0u07zlaS4RKSCkQpd6K3w?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-009",
+    "name": "SUN Energy Indonesia",
+    "type": "光储EPC/承包商",
+    "tier": "A级-重点跟进",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 4,
+    "phone": "+62 8118989008",
+    "wa": "https://wa.me/628118989008",
+    "website": "http://www.sunenergy.id/",
+    "address": "Menara Tekno, Jl. H. Fachrudin No.19, RT.1/RW.7 Kebon Sirih, Tanah Abang, RT.1/RW.7",
+    "lat": -6.18477,
+    "lng": 106.815533,
+    "reason": "印尼本土知名光储EPC/龙头，主攻爪哇910MW配额区，优先推工商储自发自用方案",
+    "maps": "https://www.google.com/maps/place/SUN+Energy+Indonesia/data=!4m7!3m6!1s0x2e69f56bda6a7e9d:0xe5d5019cd331ea31!8m2!3d-6.1847702!4d106.8155332!16s%2Fg%2F11h5s359mz!19sChIJnX5q2mv1aS4RMeox05wB1eU?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-010",
+    "name": "PT. Solarion Energi Alam (PLTS, Solar Panel)",
+    "type": "光储EPC/承包商",
+    "tier": "A级-重点跟进",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 2,
+    "phone": "+62 21 58303619",
+    "wa": "",
+    "website": "https://solarion.co/",
+    "address": "CNI Creative Centre (C3) Lantai 3, Jl. Puri Indah Raya No.1-3 Blk O2, RT.3/RW.2",
+    "lat": -6.190489,
+    "lng": 106.737905,
+    "reason": "正规PT法人光储EPC且官网/联系方式完整，适合直接对接工商业BESS配储",
+    "maps": "https://www.google.com/maps/place/PT.+Solarion+Energi+Alam+%28PLTS,+Solar+Panel%29/data=!4m7!3m6!1s0x2e69f711bbea3999:0xa44422494b4b8691!8m2!3d-6.1904894!4d106.7379054!16s%2Fg%2F11m41h00vd!19sChIJmTnquxH3aS4RkYZLS0kiRKQ?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-011",
+    "name": "PT Lembaga Energi Indonesia (LEIN Power)",
+    "type": "光储EPC/承包商",
+    "tier": "A级-重点跟进",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 1,
+    "phone": "+62 21 52917485",
+    "wa": "",
+    "website": "https://www.leinpower.com/",
+    "address": "3rd. Fl, RT.5/RW.3",
+    "lat": -6.224688,
+    "lng": 106.806546,
+    "reason": "正规PT法人光储EPC且官网/联系方式完整，适合直接对接工商业BESS配储",
+    "maps": "https://www.google.com/maps/place/PT+Lembaga+Energi+Indonesia+%28LEIN+Power%29/data=!4m7!3m6!1s0x2e69f1e6c51a49d5:0xb86f51637ecb9509!8m2!3d-6.2246877!4d106.8065458!16s%2Fg%2F11h05vw5bh!19sChIJ1UkaxebxaS4RCZXLfmNRb7g?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-012",
+    "name": "PT Sunergy Urban Nusantara",
+    "type": "光储EPC/承包商",
+    "tier": "A级-重点跟进",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": null,
+    "reviews": 0,
+    "phone": "+62 81526282222",
+    "wa": "https://wa.me/6281526282222",
+    "website": "https://sunergy.id/",
+    "address": "EightyEight@Kasablanka Office Tower 9A, Jl. Raya Casablanca No.Raya Kav.88, RT.12/RW.4",
+    "lat": -6.224973,
+    "lng": 106.844409,
+    "reason": "正规PT法人光储EPC且官网/联系方式完整，适合直接对接工商业BESS配储",
+    "maps": "https://www.google.com/maps/place/PT+Sunergy+Urban+Nusantara/data=!4m7!3m6!1s0x2e69f3135f57fbad:0xb728cdba136a7693!8m2!3d-6.2249731!4d106.8444091!16s%2Fg%2F11xncbfz5j!19sChIJrftXXxPzaS4Rk3ZqE7rNKLc?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-013",
+    "name": "Panel Surya Jakarta",
+    "type": "设备商/分销商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 4.8,
+    "reviews": 20,
+    "phone": "+62 81283783722",
+    "wa": "https://wa.me/6281283783722",
+    "website": "https://panelsuryajakarta.com/",
+    "address": "LTC Glodok Lt. 1 Blok A1. 20, Jl. Hayam Wuruk No.127, RT.1/RW.6",
+    "lat": -6.142721,
+    "lng": 106.81599,
+    "reason": "专注光伏组件/电池分销，适合切入标准化户储/工商储一体机渠道代理",
+    "maps": "https://www.google.com/maps/place/Panel+Surya+Jakarta/data=!4m7!3m6!1s0x2e69f7d5057543ad:0xc66e90dcdfec774d!8m2!3d-6.1427213!4d106.8159901!16s%2Fg%2F11h0b4_p3v!19sChIJrUN1BdX3aS4RTXfs39yQbsY?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-014",
+    "name": "TRI SURYA PANEL",
+    "type": "设备商/分销商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "唐格朗 (Tangerang, 大雅加达)",
+    "logistics": 1.03,
+    "rating": 4.6,
+    "reviews": 17,
+    "phone": "+62 85694237124",
+    "wa": "https://wa.me/6285694237124",
+    "website": "",
+    "address": "Jl. Manggis Raya, RT.002/RW.12",
+    "lat": -6.237878,
+    "lng": 106.665455,
+    "reason": "专注光伏组件/电池分销，适合切入标准化户储/工商储一体机渠道代理",
+    "maps": "https://www.google.com/maps/place/TRI+SURYA+PANEL/data=!4m7!3m6!1s0x2e69f7a892792729:0x4d255b2bbf575c38!8m2!3d-6.2378776!4d106.6654546!16s%2Fg%2F11n0pdbtr3!19sChIJKSd5kqj3aS4ROFxXvytbJU0?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-015",
+    "name": "Partner Surya ID",
+    "type": "设备商/分销商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 11,
+    "phone": "+62 81119066663",
+    "wa": "https://wa.me/6281119066663",
+    "website": "http://partnersurya.id/",
+    "address": "Green Sedayu Bizpark Cakung GS 9A No. 21 DKI Jakarta, RT.7/RW.6",
+    "lat": -6.168258,
+    "lng": 106.948573,
+    "reason": "专注光伏组件/电池分销，适合切入标准化户储/工商储一体机渠道代理",
+    "maps": "https://www.google.com/maps/place/Partner+Surya+ID/data=!4m7!3m6!1s0x2e698bccc511e199:0xc9a7406a8cc3b624!8m2!3d-6.1682584!4d106.9485735!16s%2Fg%2F11s45hg37z!19sChIJmeERxcyLaS4RJLbDjGpAp8k?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-016",
+    "name": "Sinar Berkat Surya Jakarta| Jual Panel Surya, Lampu LED Solar Cell, Battery VRLA",
+    "type": "设备商/分销商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 6,
+    "phone": "+62 81290055216",
+    "wa": "https://wa.me/6281290055216",
+    "website": "https://sinarberkat.co.id/",
+    "address": "TM Harco Glodok, LT. 3 D No. 70-72, Jl. Hayam Wuruk No.2-5, RT.1/RW.6",
+    "lat": -6.142861,
+    "lng": 106.815446,
+    "reason": "专注光伏组件/电池分销，适合切入标准化户储/工商储一体机渠道代理",
+    "maps": "https://www.google.com/maps/place/Sinar+Berkat+Surya+Jakarta%7C+Jual+Panel+Surya,+Lampu+LED+Solar+Cell,+Battery+VRLA/data=!4m7!3m6!1s0x2e69f7fcfb0f87eb:0x66e870e7f205b194!8m2!3d-6.1428605!4d106.8154462!16s%2Fg%2F11f5_l24vd!19sChIJ64cP-_z3aS4RlLEF8udw6GY?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-017",
+    "name": "SS Energi - Surya Semesta Energi",
+    "type": "光伏系统集成商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "德波 (Depok, 大雅加达)",
+    "logistics": 1.03,
+    "rating": 5.0,
+    "reviews": 5,
+    "phone": "+62 8131500402",
+    "wa": "https://wa.me/628131500402",
+    "website": "https://www.pltsmandiri.com/",
+    "address": "Ruko Concordia & Trafalgar Blok SE1 no 29",
+    "lat": -6.367363,
+    "lng": 106.95655,
+    "reason": "活跃光伏安装/集成商，有真实联系方式，适合WhatsApp双语触达测试合作意向",
+    "maps": "https://www.google.com/maps/place/SS+Energi+-+Surya+Semesta+Energi/data=!4m7!3m6!1s0x2e69933a073b4e99:0x4a4601bbfaaa3723!8m2!3d-6.367363!4d106.9565496!16s%2Fg%2F11zgs81dj1!19sChIJmU47BzqTaS4RIzeq-rsBRko?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-018",
+    "name": "KONTRAKTOR PLTS",
+    "type": "光储EPC/承包商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "唐格朗 (Tangerang, 大雅加达)",
+    "logistics": 1.03,
+    "rating": 5.0,
+    "reviews": 4,
+    "phone": "+62 81314524571",
+    "wa": "https://wa.me/6281314524571",
+    "website": "https://www.restama.co.id/",
+    "address": "Cluster FlamboyanJl, Jl. Sawah Dalam BLOK A /4, RT.04/RW.05",
+    "lat": -6.186048,
+    "lng": 106.690135,
+    "reason": "活跃光伏安装/集成商，有真实联系方式，适合WhatsApp双语触达测试合作意向",
+    "maps": "https://www.google.com/maps/place/KONTRAKTOR+PLTS/data=!4m7!3m6!1s0x2e69f900710bc67d:0x646b46911893cec5!8m2!3d-6.1860478!4d106.6901354!16s%2Fg%2F11yvjjxfpv!19sChIJfcYLcQD5aS4Rxc6TGJFGa2Q?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-019",
+    "name": "SolusiPower.com | Jasa Pemasangan Solar Panel dan PJU Tenaga Surya",
+    "type": "光伏系统集成商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "唐格朗 (Tangerang, 大雅加达)",
+    "logistics": 1.03,
+    "rating": 5.0,
+    "reviews": 3,
+    "phone": "+62 85542203247",
+    "wa": "https://wa.me/6285542203247",
+    "website": "https://www.solusipower.com/",
+    "address": "Green Village, Rukan ginza Blok D No 06, RT.002/RW.008",
+    "lat": -6.203683,
+    "lng": 106.689037,
+    "reason": "活跃光伏安装/集成商，有真实联系方式，适合WhatsApp双语触达测试合作意向",
+    "maps": "https://www.google.com/maps/place/SolusiPower.com+%7C+Jasa+Pemasangan+Solar+Panel+dan+PJU+Tenaga+Surya/data=!4m7!3m6!1s0x2e69f9565851db2b:0x969d4622d849ed68!8m2!3d-6.2036828!4d106.6890366!16s%2Fg%2F11yftn6df6!19sChIJK9tRWFb5aS4RaO1J2CJGnZY?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-020",
+    "name": "Pusat PLTS/PJUTS Indonesia",
+    "type": "光伏系统集成商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 2,
+    "phone": "+62 82122482141",
+    "wa": "https://wa.me/6282122482141",
+    "website": "https://www.nato.co.id/",
+    "address": "Rukan Sedayu Square Blok J 08, RT.1/RW.12",
+    "lat": -6.128603,
+    "lng": 106.729177,
+    "reason": "活跃光伏安装/集成商，有真实联系方式，适合WhatsApp双语触达测试合作意向",
+    "maps": "https://www.google.com/maps/place/Pusat+PLTS%2FPJUTS+Indonesia/data=!4m7!3m6!1s0x2e6a1db1932a15ed:0x22582c5a80e5d92c!8m2!3d-6.128603!4d106.7291768!16s%2Fg%2F11vb0vrl7x!19sChIJ7RUqk7Edai4RLNnlgFosWCI?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-021",
+    "name": "Jasa Instalasi Pemasangan dan Maintenance PLTS (Pembangkit Listrik Tenaga Surya)",
+    "type": "光伏系统集成商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 2,
+    "phone": "+62 85738585367",
+    "wa": "https://wa.me/6285738585367",
+    "website": "https://youtu.be/fe9F1xbftSk?si=CwTaI2h3ghb4QsJr",
+    "address": "Jl. Haji Selong No.RT.005/003.37D, RT.13/RW.1",
+    "lat": -6.172913,
+    "lng": 106.719543,
+    "reason": "活跃光伏安装/集成商，有真实联系方式，适合WhatsApp双语触达测试合作意向",
+    "maps": "https://www.google.com/maps/place/Jasa+Instalasi+Pemasangan+dan+Maintenance+PLTS+%28Pembangkit+Listrik+Tenaga+Surya%29/data=!4m7!3m6!1s0x2e69f93d162a1b5d:0x392c104413fc4052!8m2!3d-6.1729133!4d106.719543!16s%2Fg%2F11wxw7k78b!19sChIJXRsqFj35aS4RUkD8E0QQLDk?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-022",
+    "name": "FLNEnergy Panel Surya Depok",
+    "type": "设备商/分销商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "德波 (Depok, 大雅加达)",
+    "logistics": 1.03,
+    "rating": 5.0,
+    "reviews": 2,
+    "phone": "+62 82261112348",
+    "wa": "https://wa.me/6282261112348",
+    "website": "",
+    "address": "folding gate kuning, Jl. Lembah sebrang Perumahan Mutiara Lembah Asri No.1B",
+    "lat": -6.351853,
+    "lng": 106.841994,
+    "reason": "专注光伏组件/电池分销，适合切入标准化户储/工商储一体机渠道代理",
+    "maps": "https://www.google.com/maps/place/FLNEnergy+Panel+Surya+Depok/data=!4m7!3m6!1s0x2e69eda73bfc0f2d:0x16e0ba68070c8c59!8m2!3d-6.3518531!4d106.8419941!16s%2Fg%2F11zd3s25ds!19sChIJLQ_8O6ftaS4RWYwMB2i64BY?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-023",
+    "name": "Pemasok Peralatan PLTS (pembangkit listrik tenaga surya / solar panel ) Prime Stocks",
+    "type": "设备商/分销商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 1,
+    "phone": "+62 81292462327",
+    "wa": "https://wa.me/6281292462327",
+    "website": "http://shopee.co.id/primestocks",
+    "address": "Diskum blok S12, RT.5/RW.12",
+    "lat": -6.232316,
+    "lng": 106.889077,
+    "reason": "专注光伏组件/电池分销，适合切入标准化户储/工商储一体机渠道代理",
+    "maps": "https://www.google.com/maps/place/Pemasok+Peralatan+PLTS+%28pembangkit+listrik+tenaga+surya+%2F+solar+panel+%29+Prime+Stocks/data=!4m7!3m6!1s0x2e69f35d9c5500eb:0xce695334265a1ab0!8m2!3d-6.2323165!4d106.8890769!16s%2Fg%2F11sc1hz__l!19sChIJ6wBVnF3zaS4RsBpaJjRTac4?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-024",
+    "name": "Kontraktor Listrik Tenaga Surya PT. Sinar Berkat Surya Jakarta",
+    "type": "光储EPC/承包商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": null,
+    "reviews": 0,
+    "phone": "+62 81283783722",
+    "wa": "https://wa.me/6281283783722",
+    "website": "",
+    "address": "LTC Glodok Lantai 1 Blok A1 No 20, RT.1/RW.6",
+    "lat": -6.145155,
+    "lng": 106.81731,
+    "reason": "活跃光伏安装/集成商，有真实联系方式，适合WhatsApp双语触达测试合作意向",
+    "maps": "https://www.google.com/maps/place/Kontraktor+Listrik+Tenaga+Surya+PT.+Sinar+Berkat+Surya+Jakarta/data=!4m7!3m6!1s0x2e69f75b9180114b:0xee5849304d41220f!8m2!3d-6.1451546!4d106.8173098!16s%2Fg%2F11k1bfvv2h!19sChIJSxGAkVv3aS4RDyJBTTBJWO4?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-025",
+    "name": "PLTS Atap Rumah",
+    "type": "光伏系统集成商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "德波 (Depok, 大雅加达)",
+    "logistics": 1.03,
+    "rating": null,
+    "reviews": 0,
+    "phone": "+62 81399525860",
+    "wa": "https://wa.me/6281399525860",
+    "website": "",
+    "address": "Jl. Kalimantan No.83",
+    "lat": -6.3821,
+    "lng": 106.810871,
+    "reason": "活跃光伏安装/集成商，有真实联系方式，适合WhatsApp双语触达测试合作意向",
+    "maps": "https://www.google.com/maps/place/PLTS+Atap+Rumah/data=!4m7!3m6!1s0x2e69e951f20b1a15:0x6b8514187b150d7d!8m2!3d-6.3821001!4d106.8108707!16s%2Fg%2F11lzckw1lr!19sChIJFRoL8lHpaS4RfQ0VexgUhWs?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-026",
+    "name": "PT. Sarana Surya Gemilang",
+    "type": "光伏系统集成商",
+    "tier": "B级-潜力培养",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": null,
+    "reviews": 0,
+    "phone": "+62 85890308393",
+    "wa": "https://wa.me/6285890308393",
+    "website": "",
+    "address": "Ruko sunter plasa, Jl. Metro Kencana VII blok Q24, RT.10/RW.4",
+    "lat": -6.135056,
+    "lng": 106.872318,
+    "reason": "活跃光伏安装/集成商，有真实联系方式，适合WhatsApp双语触达测试合作意向",
+    "maps": "https://www.google.com/maps/place/PT.+Sarana+Surya+Gemilang/data=!4m7!3m6!1s0x2e69f50f9fe7f83f:0xaff4ba472c58e893!8m2!3d-6.1350564!4d106.8723184!16s%2Fg%2F11krwnzc0k!19sChIJP_jnnw_1aS4Rk-hYLEe69K8?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-027",
+    "name": "PT Zhalka Prima Global",
+    "type": "建筑/综合工程商",
+    "tier": "C级-观察备用",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "勿加泗 (Bekasi, 大雅加达)",
+    "logistics": 1.03,
+    "rating": 5.0,
+    "reviews": 22,
+    "phone": "+62 21 89455970",
+    "wa": "",
+    "website": "http://www.zhalka.com/",
+    "address": "Jl. Tembusan Kalimalang No. 1 A-E, RT.002/RW.002",
+    "lat": -6.243488,
+    "lng": 106.955264,
+    "reason": "偏综合建筑承包或信息不全（缺官网/电话），列为二期补充线索",
+    "maps": "https://www.google.com/maps/place/PT+Zhalka+Prima+Global/data=!4m7!3m6!1s0x2e698cf768433b81:0xf9d31f7506c2885e!8m2!3d-6.2434882!4d106.955264!16s%2Fg%2F11f4m9n9_k!19sChIJgTtDaPeMaS4RXojCBnUf0_k?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-028",
+    "name": "Jasa instalasi listrik & PLTS",
+    "type": "电气安装与SLO合规",
+    "tier": "C级-观察备用",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 10,
+    "phone": "",
+    "wa": "",
+    "website": "",
+    "address": "",
+    "lat": -6.330699,
+    "lng": 106.810731,
+    "reason": "偏综合建筑承包或信息不全（缺官网/电话），列为二期补充线索",
+    "maps": "https://www.google.com/maps/place/Jasa+instalasi+listrik+%26+PLTS/data=!4m7!3m6!1s0x2e69efcc510be12f:0xb04f70d934c1cc70!8m2!3d-6.3306987!4d106.8107306!16s%2Fg%2F11rrr96z2w!19sChIJL-ELUczvaS4RcMzBNNlwT7A?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-029",
+    "name": "PT Hexamitra Daya Prima",
+    "type": "设备商/分销商",
+    "tier": "C级-观察备用",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 2.9,
+    "reviews": 7,
+    "phone": "+62 21 7975187",
+    "wa": "",
+    "website": "https://www.hexamitra.co.id/",
+    "address": "Gedung Multika, Jl. Mampang Prpt. Raya No.71-73 Lt. 1 Suite 116, RT.1/RW.1",
+    "lat": -6.248773,
+    "lng": 106.82674,
+    "reason": "Google评分偏低(2.9)，建议先做背景核验",
+    "maps": "https://www.google.com/maps/place/PT+Hexamitra+Daya+Prima/data=!4m7!3m6!1s0x2e69f3d0627b37a9:0x4abedc118739e39f!8m2!3d-6.2487727!4d106.8267403!16s%2Fg%2F11c594m_v9!19sChIJqTd7YtDzaS4Rn-M5hxHcvko?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-030",
+    "name": "PT. PLAZA TIRTA MANDIRI",
+    "type": "建筑/综合工程商",
+    "tier": "C级-观察备用",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 6,
+    "phone": "+62 21 4219303",
+    "wa": "",
+    "website": "http://plazatirta.co.id/",
+    "address": "",
+    "lat": -6.159278,
+    "lng": 106.863988,
+    "reason": "偏综合建筑承包或信息不全（缺官网/电话），列为二期补充线索",
+    "maps": "https://www.google.com/maps/place/PT.+PLAZA+TIRTA+MANDIRI/data=!4m7!3m6!1s0x2e69f50932264b67:0x2d9dc54f1853000e!8m2!3d-6.1592776!4d106.8639881!16s%2Fg%2F11j53b9spr!19sChIJZ0smMgn1aS4RDgBTGE_FnS0?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-031",
+    "name": "PT. Struktur Pintar Indonesia",
+    "type": "建筑/综合工程商",
+    "tier": "C级-观察备用",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": 5.0,
+    "reviews": 3,
+    "phone": "+62 21 52921129",
+    "wa": "",
+    "website": "",
+    "address": "Tempo Scan Tower, Jl. H. R. Rasuna Said No.Kav. 3 Lt. 32, RT.2/RW.4",
+    "lat": -6.235352,
+    "lng": 106.829138,
+    "reason": "偏综合建筑承包或信息不全（缺官网/电话），列为二期补充线索",
+    "maps": "https://www.google.com/maps/place/PT.+Struktur+Pintar+Indonesia/data=!4m7!3m6!1s0x2e69f3ef32533937:0x24c4486443f22ac7!8m2!3d-6.2353518!4d106.8291384!16s%2Fg%2F11c615h14_!19sChIJNzlTMu_zaS4RxyryQ2RIxCQ?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-032",
+    "name": "PT. Cipta Kreasi Primatama",
+    "type": "建筑/综合工程商",
+    "tier": "C级-观察备用",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "唐格朗 (Tangerang, 大雅加达)",
+    "logistics": 1.03,
+    "rating": 5.0,
+    "reviews": 1,
+    "phone": "+62 81210165284",
+    "wa": "https://wa.me/6281210165284",
+    "website": "https://ciptakreasi.id/",
+    "address": "Rukan GAS (Graha Autopart Station) Graha Raya Blok RB-17 Sudimara Pinang Tangerang Kota Provinsi, RT.001/RW.004",
+    "lat": -6.228647,
+    "lng": 106.682657,
+    "reason": "偏综合建筑承包或信息不全（缺官网/电话），列为二期补充线索",
+    "maps": "https://www.google.com/maps/place/PT.+Cipta+Kreasi+Primatama/data=!4m7!3m6!1s0x2e69fb92cf5a7395:0x251227d5a8cb2a70!8m2!3d-6.2286474!4d106.682657!16s%2Fg%2F11xkcvfckm!19sChIJlXNaz5L7aS4RcCrLqNUnEiU?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  },
+  {
+    "id": "ID-JV-033",
+    "name": "PLTS PANEL SURYA SOLAR-PANEL.ID",
+    "type": "设备商/分销商",
+    "tier": "C级-观察备用",
+    "region": "爪哇-巴厘 (Java-Bali)",
+    "city": "雅加达 (Jakarta)",
+    "logistics": 1.0,
+    "rating": null,
+    "reviews": 0,
+    "phone": "",
+    "wa": "",
+    "website": "",
+    "address": "Jl. Green Sedayu 11 No.51 7, RT.7/RW.6",
+    "lat": -6.169142,
+    "lng": 106.947776,
+    "reason": "偏综合建筑承包或信息不全（缺官网/电话），列为二期补充线索",
+    "maps": "https://www.google.com/maps/place/PLTS+PANEL+SURYA+SOLAR-PANEL.ID/data=!4m7!3m6!1s0x2e698bdd463c01f5:0x629cf9b0a37302a2!8m2!3d-6.169142!4d106.9477755!16s%2Fg%2F11pv061sj2!19sChIJ9QE8Rt2LaS4RogJzo7D5nGI?authuser=0&hl=zh-CN&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1"
+  }
+];
+
+const MACRO_REGIONS = [
+  { name: "爪哇-巴厘 (Java-Bali)", lat: -6.2000, lng: 106.8200, quota: "910 MW (占全国 85%)", logistics: "1.00x – 1.08x", focus: "工商储自发自用 + 削峰/备用（主战场）" },
+  { name: "苏门答腊 (Sumatra)", lat: 3.5852, lng: 98.6756, quota: "60 MW", logistics: "1.15x", focus: "种植园/食品加工厂光储备用" },
+  { name: "加里曼丹 (Kalimantan)", lat: -1.2635, lng: 116.8279, quota: "77 MW", logistics: "1.24x", focus: "矿区/港口光储替柴 (Dexlite Rp 23,700/L)" },
+  { name: "马鲁古 / 巴布亚 (Maluku/Papua)", lat: -3.6561, lng: 128.1664, quota: "偏远微网重点区", logistics: "1.38x – 1.48x", focus: "PLN De-dieselisasi 746 站点离网微网" }
+];
+
+const COMPLIANCE_ITEMS = [
+  { id: "c1", title: "光伏电站 TKDN ≥ 20% 核验 (ESDM 191.K/2024)", owner: "印尼本地合规顾问", risk: "高" },
+  { id: "c2", title: "电池模组 TKDN 与进口许可 / LS 装运前检验人工复核", owner: "本地清关与合规顾问", risk: "高" },
+  { id: "c3", title: "MEMR 2/2024 零净计量防逆流控制方案确认", owner: "电气工程师 + EPC", risk: "高" },
+  { id: "c4", title: "2026 PLN 屋顶光伏配额窗口申报（1月 / 7月）", owner: "本土 EPC (含 SLO 资质)", risk: "中" },
+  { id: "c5", title: "BESS 消防规范、温控与厂区安全间距法务审核", owner: "本地消防与法务顾问", risk: "高" },
+  { id: "c6", title: "外岛项目海运危险品 (UN3480/UN3536) 与吊装保险核算", owner: "国际物流 + 项目交付", risk: "中" }
+];
+
+const EMS_SITES = [
+  { id: "SITE-JV-01", name: "勿加泗工业园 1 MWh 工商储站 (演示)", region: "爪哇 1.03x", status: "OK", soc: "78%", temp: "29.4°C", msg: "防逆流策略正常运行，今日削峰自发自用率 96%" },
+  { id: "SITE-KL-02", name: "东加里曼丹矿区光储替柴站 (演示)", region: "加里曼丹 1.24x", status: "ALERT", soc: "31%", temp: "38.2°C", msg: "预警：2# 电池簇温差偏高 (+4.8°C)，已生成只读工单派发当地运维商检查空调滤网" },
+  { id: "SITE-SM-03", name: "棉兰棕榈加工厂 500 kWh 备用站 (演示)", region: "苏门答腊 1.15x", status: "OK", soc: "92%", temp: "30.1°C", msg: "备用电量充足，PCS 通信心跳正常" },
+  { id: "SITE-ML-04", name: "马鲁古离网微网替柴站 (演示)", region: "马鲁古 1.43x", status: "ALERT", soc: "24%", temp: "34.0°C", msg: "预警：连续阴雨导致柴发切入频次上升，建议人工核查构网型逆变器 SOC 下限设定" }
+];
+
+let map = null;
+let epcLayer = null;
+let macroLayer = null;
+let cashflowChart = null;
+let calcMode = "ci";
+let selectedEpc = EPC_DATA[0] || null;
+const complianceState = {};
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast("已复制到剪贴板")).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); showToast("已复制到剪贴板"); } catch (e) { showToast("请手动全选复制"); }
+  document.body.removeChild(ta);
+}
+
+function tierColor(tier) {
+  if (tier.startsWith("A")) return "#10b981";
+  if (tier.startsWith("B")) return "#3b82f6";
+  return "#64748b";
+}
+
+function tierBadgeClass(tier) {
+  if (tier.startsWith("A")) return "bg-emerald-100 text-emerald-800 border-emerald-200";
+  if (tier.startsWith("B")) return "bg-blue-100 text-blue-800 border-blue-200";
+  return "bg-slate-100 text-slate-700 border-slate-200";
+}
+
+// ---------- MAP ----------
+function initMap() {
+  map = L.map("indonesia-map").setView([-6.20, 106.80], 11);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+    attribution: "Tiles &copy; Esri",
+    maxZoom: 18
+  }).addTo(map);
+  epcLayer = L.layerGroup().addTo(map);
+  macroLayer = L.layerGroup().addTo(map);
+  renderMapMarkers("ALL");
+  renderMacroMarkers();
+}
+
+function renderMapMarkers(tierFilter) {
+  epcLayer.clearLayers();
+  EPC_DATA.forEach(item => {
+    if (!item.lat || !item.lng) return;
+    if (tierFilter !== "ALL" && item.tier !== tierFilter) return;
+    const color = tierColor(item.tier);
+    const marker = L.circleMarker([item.lat, item.lng], {
+      radius: item.tier.startsWith("A") ? 8 : 6,
+      fillColor: color,
+      color: "#ffffff",
+      weight: 2,
+      opacity: 1,
+      fillOpacity: 0.9
+    });
+    const waHtml = item.wa ? `<a href="${item.wa}" target="_blank" rel="noopener noreferrer" style="color:#059669;font-weight:600;text-decoration:underline;">WhatsApp 直连</a>` : `<span style="color:#94a3b8;">仅座机/无WA</span>`;
+    marker.bindPopup(`
+      <div style="min-width:220px;font-size:12px;line-height:1.5;">
+        <div style="font-weight:700;color:#0f172a;margin-bottom:2px;">${item.name}</div>
+        <div style="color:#475569;">${item.id} · ${item.tier} · ${item.type}</div>
+        <div style="color:#334155;margin-top:4px;">区域：${item.city}（物流系数 <b>${item.logistics.toFixed(2)}x</b>）</div>
+        <div style="color:#334155;">评分：${item.rating ?? "暂无"}（${item.reviews} 条评价）</div>
+        <div style="color:#64748b;margin-top:4px;">${item.reason}</div>
+        <div style="margin-top:6px;display:flex;gap:10px;">
+          ${waHtml}
+          <a href="${item.maps}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;">Google Maps</a>
+        </div>
+      </div>
+    `);
+    marker.addTo(epcLayer);
+  });
+}
+
+function renderMacroMarkers() {
+  macroLayer.clearLayers();
+  MACRO_REGIONS.forEach(reg => {
+    const m = L.circleMarker([reg.lat, reg.lng], {
+      radius: 12,
+      fillColor: "#f59e0b",
+      color: "#78350f",
+      weight: 2,
+      fillOpacity: 0.35
+    });
+    m.bindPopup(`
+      <div style="min-width:210px;font-size:12px;line-height:1.5;">
+        <div style="font-weight:700;color:#92400e;">${reg.name}</div>
+        <div>2026 屋顶配额：<b>${reg.quota}</b></div>
+        <div>物流与施工系数：<b>${reg.logistics}</b></div>
+        <div style="color:#475569;margin-top:4px;">主攻场景：${reg.focus}</div>
+      </div>
+    `);
+    m.addTo(macroLayer);
+  });
+}
+
+// ---------- OVERVIEW CHARTS ----------
+function initOverviewCharts() {
+  const tierCounts = { "A级-重点跟进": 0, "B级-潜力培养": 0, "C级-观察备用": 0 };
+  const typeCounts = {};
+  EPC_DATA.forEach(d => {
+    tierCounts[d.tier] = (tierCounts[d.tier] || 0) + 1;
+    typeCounts[d.type] = (typeCounts[d.type] || 0) + 1;
+  });
+
+  new Chart(document.getElementById("chart-tier"), {
+    type: "bar",
+    data: {
+      labels: Object.keys(tierCounts),
+      datasets: [{
+        label: "渠道商数量 (家)",
+        data: Object.values(tierCounts),
+        backgroundColor: ["#10b981", "#3b82f6", "#64748b"],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 2 } } }
+    }
+  });
+
+  new Chart(document.getElementById("chart-type"), {
+    type: "doughnut",
+    data: {
+      labels: Object.keys(typeCounts),
+      datasets: [{
+        data: Object.values(typeCounts),
+        backgroundColor: ["#0f172a", "#10b981", "#3b82f6", "#f59e0b", "#8b5cf6"]
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: "right", labels: { boxWidth: 12, font: { size: 11 } } } }
+    }
+  });
+}
+
+// ---------- IRR CALCULATOR ----------
+function computeIRR(cf) {
+  let low = -0.5, high = 2.0;
+  for (let i = 0; i < 60; i++) {
+    const mid = (low + high) / 2;
+    let npv = 0;
+    for (let t = 0; t < cf.length; t++) npv += cf[t] / Math.pow(1 + mid, t);
+    if (npv > 0) low = mid; else high = mid;
+  }
+  return (low + high) / 2;
+}
+
+function updateCalculator() {
+  const FX = 16000;
+  const logi = parseFloat(document.getElementById("calc-region").value) || 1.0;
+  let capexIDR = 0, capexUSD = 0, y1RevIDR = 0, y1Sub = "";
+  const cf = [];
+  const cumBillion = [];
+
+  if (calcMode === "ci") {
+    const tariff = parseFloat(document.getElementById("ci-tariff").value);
+    const kwh = parseFloat(document.getElementById("ci-kwh").value);
+    const unitUSD = parseFloat(document.getElementById("ci-unitcost").value);
+    const cycles = parseFloat(document.getElementById("ci-cycles").value);
+
+    document.getElementById("ci-kwh-val").textContent = kwh.toLocaleString() + " kWh";
+    document.getElementById("ci-unitcost-val").textContent = "$" + unitUSD + " / kWh";
+    document.getElementById("ci-cycles-val").textContent = cycles + " 次";
+
+    capexUSD = kwh * unitUSD * logi;
+    capexIDR = capexUSD * FX;
+    cf.push(-capexIDR);
+    let cum = -capexIDR;
+    cumBillion.push(+(cum / 1e9).toFixed(2));
+
+    for (let yr = 1; yr <= 10; yr++) {
+      const energy = kwh * cycles * 0.90 * 0.88 * Math.pow(1 - 0.025, yr - 1);
+      const price = tariff * Math.pow(1.02, yr - 1);
+      const rev = energy * price;
+      const om = capexIDR * 0.015;
+      const net = rev - om;
+      if (yr === 1) {
+        y1RevIDR = rev;
+        y1Sub = `首年有效放电 ${Math.round(energy / 1000)} MWh`;
+      }
+      cf.push(net);
+      cum += net;
+      cumBillion.push(+(cum / 1e9).toFixed(2));
+    }
+  } else {
+    const dieselPrice = parseFloat(document.getElementById("dd-diesel-price").value);
+    const litersDay = parseFloat(document.getElementById("dd-liters").value);
+    const replacePct = parseFloat(document.getElementById("dd-replace").value) / 100;
+    const baseCapexWan = parseFloat(document.getElementById("dd-capex-usd").value);
+
+    document.getElementById("dd-liters-val").textContent = litersDay.toLocaleString() + " L/天";
+    document.getElementById("dd-replace-val").textContent = Math.round(replacePct * 100) + "%";
+    document.getElementById("dd-capex-usd-val").textContent = "$" + baseCapexWan + " 万";
+
+    capexUSD = baseCapexWan * 10000 * logi;
+    capexIDR = capexUSD * FX;
+    cf.push(-capexIDR);
+    let cum = -capexIDR;
+    cumBillion.push(+(cum / 1e9).toFixed(2));
+
+    for (let yr = 1; yr <= 10; yr++) {
+      const savedL = litersDay * 365 * replacePct * Math.pow(1 - 0.01, yr - 1);
+      const price = dieselPrice * Math.pow(1.03, yr - 1);
+      const rev = savedL * price;
+      const om = capexIDR * 0.02;
+      const net = rev - om;
+      if (yr === 1) {
+        y1RevIDR = rev;
+        y1Sub = `首年省油 ${Math.round(savedL).toLocaleString()} 升`;
+      }
+      cf.push(net);
+      cum += net;
+      cumBillion.push(+(cum / 1e9).toFixed(2));
+    }
+  }
+
+  const y1Net = cf[1];
+  const payback = y1Net > 0 ? capexIDR / y1Net : 0;
+  const irr = computeIRR(cf);
+  const cum10 = cumBillion[cumBillion.length - 1];
+
+  document.getElementById("out-capex-usd").textContent = "$" + Math.round(capexUSD).toLocaleString();
+  document.getElementById("out-capex-idr").textContent = `约 Rp ${(capexIDR / 1e9).toFixed(2)}B`;
+  document.getElementById("out-y1-rev").textContent = `Rp ${(y1RevIDR / 1e9).toFixed(2)}B`;
+  document.getElementById("out-y1-sub").textContent = y1Sub;
+  document.getElementById("out-payback").textContent = payback > 0 && payback < 30 ? payback.toFixed(1) + " 年" : "> 30 年";
+  document.getElementById("out-irr").textContent = irr > -0.45 ? (irr * 100).toFixed(1) + "%" : "负收益";
+  document.getElementById("out-cum10").textContent = `10年累计 Rp ${cum10.toFixed(2)}B`;
+
+  const labels = ["Y0", "Y1", "Y2", "Y3", "Y4", "Y5", "Y6", "Y7", "Y8", "Y9", "Y10"];
+  if (!cashflowChart) {
+    cashflowChart = new Chart(document.getElementById("chart-cashflow"), {
+      type: "line",
+      data: {
+        labels,
+        datasets: [{
+          label: "累计净现金流 (Billion IDR)",
+          data: cumBillion,
+          borderColor: "#10b981",
+          backgroundColor: "rgba(16, 185, 129, 0.12)",
+          fill: true,
+          tension: 0.25,
+          pointRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { title: { display: true, text: "Billion IDR (十亿印尼盾)" } } }
+      }
+    });
+  } else {
+    cashflowChart.data.datasets[0].data = cumBillion;
+    cashflowChart.update();
+  }
+}
+
+// ---------- CRM & WHATSAPP ----------
+function renderCrmList() {
+  const q = document.getElementById("crm-search").value.trim().toLowerCase();
+  const tier = document.getElementById("crm-tier").value;
+  const type = document.getElementById("crm-type").value;
+
+  const filtered = EPC_DATA.filter(item => {
+    if (tier !== "ALL" && item.tier !== tier) return false;
+    if (type !== "ALL" && item.type !== type) return false;
+    if (q && !(item.name.toLowerCase().includes(q) || item.address.toLowerCase().includes(q) || item.id.toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  document.getElementById("crm-count").textContent = `显示 ${filtered.length} 家`;
+  const container = document.getElementById("crm-list");
+  if (!filtered.length) {
+    container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">没有匹配的渠道商，请放宽筛选条件</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map(item => `
+    <div data-epc-id="${item.id}" class="epc-row p-3.5 hover:bg-slate-50 cursor-pointer transition ${selectedEpc && selectedEpc.id === item.id ? 'bg-emerald-50/70' : ''}">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="text-sm font-bold text-slate-900">${item.name}</div>
+          <div class="text-xs text-slate-500 mt-0.5">${item.id} · ${item.type} · ${item.city} (物流 ${item.logistics.toFixed(2)}x)</div>
+        </div>
+        <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${tierBadgeClass(item.tier)}">${item.tier.split("-")[0]}</span>
+      </div>
+      <div class="text-xs text-slate-600 mt-1.5">${item.reason}</div>
+      <div class="flex flex-wrap items-center gap-3 mt-2 text-[11px] text-slate-500">
+        <span>⭐ ${item.rating ?? "暂无"} (${item.reviews})</span>
+        <span>📞 ${item.phone || "无电话"}</span>
+        ${item.wa ? `<span class="text-emerald-600 font-semibold">✓ 支持 WhatsApp</span>` : ""}
+      </div>
+    </div>
+  `).join("");
+
+  container.querySelectorAll(".epc-row").forEach(row => {
+    row.addEventListener("click", () => {
+      const found = EPC_DATA.find(x => x.id === row.dataset.epcId);
+      if (found) selectEpcForWa(found);
+    });
+  });
+}
+
+function selectEpcForWa(item) {
+  selectedEpc = item;
+  document.getElementById("wa-company-name").textContent = `${item.name} (${item.id})`;
+  document.getElementById("wa-company-meta").textContent = `${item.tier} · ${item.type} · ${item.city} · 物流系数 ${item.logistics.toFixed(2)}x`;
+
+  const idMsg = `Halo Tim ${item.name}, perkenalkan kami penyedia solusi BESS (Battery Energy Storage System) untuk proyek C&I dan off-grid di Indonesia. Dengan aturan MEMR 2/2024 (tanpa net-metering) dan kuota PLTS Atap Jawa-Bali 910 MW di 2026, solusi self-consumption + peak shaving kami dapat membantu klien industri Anda meningkatkan ROI. Apakah kami bisa menjadwalkan diskusi singkat 15 menit minggu ini? (Catatan: verifikasi TKDN baterai & LS tetap mengikuti konsultan lokal Anda.)`;
+  const enMsg = `Hi ${item.name} team, we supply commercial & industrial BESS solutions tailored for Indonesia's 2026 MEMR 2/2024 self-consumption rules (910 MW Java-Bali rooftop quota) and remote diesel-replacement sites. We would love to explore a local EPC partnership for your upcoming C&I projects in ${item.city.split(" ")[0]}. Would you be open to a quick 15-minute intro call this week? (Battery TKDN & LS pre-shipment checks remain coordinated with your local compliance advisor.)`;
+
+  document.getElementById("wa-text-id").value = idMsg;
+  document.getElementById("wa-text-en").value = enMsg;
+
+  const waBtn = document.getElementById("btn-open-wa");
+  if (item.wa) {
+    waBtn.href = `${item.wa}?text=${encodeURIComponent(idMsg)}`;
+    waBtn.classList.remove("opacity-50", "pointer-events-none");
+    waBtn.textContent = "打开 WhatsApp 直连聊天";
+  } else {
+    waBtn.href = "https://wa.me/";
+    waBtn.classList.add("opacity-50", "pointer-events-none");
+    waBtn.textContent = "该公司仅留座机/无 WhatsApp";
+  }
+  document.getElementById("btn-open-maps").href = item.maps || "https://maps.google.com";
+  renderCrmList();
+}
+
+// ---------- COMPLIANCE & EMS ----------
+function renderCompliance() {
+  const list = document.getElementById("compliance-list");
+  list.innerHTML = COMPLIANCE_ITEMS.map(item => {
+    const checked = !!complianceState[item.id];
+    return `
+      <label class="flex items-start gap-3 p-3 rounded-lg border ${checked ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200'} cursor-pointer transition">
+        <input type="checkbox" data-cid="${item.id}" ${checked ? "checked" : ""} class="mt-0.5 accent-emerald-600 w-4 h-4" />
+        <div class="flex-1 text-xs">
+          <div class="font-semibold ${checked ? 'line-through text-slate-400' : 'text-slate-900'}">${item.title}</div>
+          <div class="text-slate-500 mt-0.5">责任方：${item.owner} · 风险等级：<span class="${item.risk === '高' ? 'text-rose-600 font-semibold' : 'text-amber-600 font-semibold'}">${item.risk}</span></div>
+        </div>
+      </label>
+    `;
+  }).join("");
+
+  const done = Object.values(complianceState).filter(Boolean).length;
+  const pct = Math.round((done / COMPLIANCE_ITEMS.length) * 100);
+  document.getElementById("compliance-progress").textContent = `${done} / ${COMPLIANCE_ITEMS.length} 完成`;
+  document.getElementById("compliance-bar").style.width = `${pct}%`;
+
+  list.querySelectorAll("input[type='checkbox']").forEach(cb => {
+    cb.addEventListener("change", () => {
+      complianceState[cb.dataset.cid] = cb.checked;
+      renderCompliance();
+    });
+  });
+}
+
+function renderEms() {
+  const filter = document.getElementById("ems-filter").value;
+  const items = EMS_SITES.filter(s => filter === "ALL" || s.status === filter);
+  document.getElementById("ems-list").innerHTML = items.map(s => `
+    <div class="p-3.5 rounded-lg border ${s.status === 'ALERT' ? 'border-rose-200 bg-rose-50/50' : 'border-slate-200 bg-slate-50'}">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-xs font-bold text-slate-900">${s.name}</div>
+        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${s.status === 'ALERT' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${s.status === 'ALERT' ? '只读预警' : '运行正常'}</span>
+      </div>
+      <div class="flex items-center gap-4 text-[11px] text-slate-600 mt-1">
+        <span>区域：${s.region}</span>
+        <span>SOC：<b>${s.soc}</b></span>
+        <span>电芯温度：<b>${s.temp}</b></span>
+      </div>
+      <div class="text-xs text-slate-700 mt-1.5">${s.msg}</div>
+    </div>
+  `).join("");
+}
+
+// ---------- EVENTS & BOOT ----------
+document.addEventListener("DOMContentLoaded", () => {
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        b.classList.remove("active", "bg-slate-900", "text-white");
+        b.classList.add("text-slate-600");
+      });
+      btn.classList.add("active");
+      btn.classList.remove("text-slate-600");
+      const target = btn.dataset.tab;
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById("tab-" + target).classList.remove("hidden");
+      if (target === "map" && map) setTimeout(() => map.invalidateSize(), 120);
+      if (target === "calc") updateCalculator();
+    });
+  });
+
+  // Map controls
+  initMap();
+  initOverviewCharts();
+  document.getElementById("btn-view-jakarta").addEventListener("click", () => map.flyTo([-6.20, 106.80], 11));
+  document.getElementById("btn-view-indonesia").addEventListener("click", () => map.flyTo([-2.2, 113.5], 5));
+  document.getElementById("map-tier-filter").addEventListener("change", e => renderMapMarkers(e.target.value));
+
+  // Calculator controls
+  document.getElementById("mode-ci").addEventListener("click", () => {
+    calcMode = "ci";
+    document.getElementById("mode-ci").className = "px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white transition";
+    document.getElementById("mode-dd").className = "px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+    document.getElementById("ci-inputs").classList.remove("hidden");
+    document.getElementById("dd-inputs").classList.add("hidden");
+    document.getElementById("calc-region").value = "1.00";
+    updateCalculator();
+  });
+  document.getElementById("mode-dd").addEventListener("click", () => {
+    calcMode = "dd";
+    document.getElementById("mode-dd").className = "px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white transition";
+    document.getElementById("mode-ci").className = "px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+    document.getElementById("dd-inputs").classList.remove("hidden");
+    document.getElementById("ci-inputs").classList.add("hidden");
+    document.getElementById("calc-region").value = "1.24";
+    updateCalculator();
+  });
+  ["calc-region", "ci-tariff", "ci-kwh", "ci-unitcost", "ci-cycles", "dd-diesel-price", "dd-liters", "dd-replace", "dd-capex-usd"].forEach(id => {
+    document.getElementById(id).addEventListener("input", updateCalculator);
+    document.getElementById(id).addEventListener("change", updateCalculator);
+  });
+  updateCalculator();
+
+  // CRM controls
+  document.getElementById("crm-search").addEventListener("input", renderCrmList);
+  document.getElementById("crm-tier").addEventListener("change", renderCrmList);
+  document.getElementById("crm-type").addEventListener("change", renderCrmList);
+  document.getElementById("btn-copy-id").addEventListener("click", () => copyText(document.getElementById("wa-text-id").value));
+  document.getElementById("btn-copy-en").addEventListener("click", () => copyText(document.getElementById("wa-text-en").value));
+  if (selectedEpc) selectEpcForWa(selectedEpc);
+
+  // Ops controls
+  renderCompliance();
+  renderEms();
+  document.getElementById("ems-filter").addEventListener("change", renderEms);
+});
+</script>
+</body>
+</html>
